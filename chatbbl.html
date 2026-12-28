@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><title>ChatBBL</title><style>
+:root{color-scheme:dark;--bg:#000;--card:#141414;--line:#333;--txt:#fff;--mut:#a3a3a3;--acc:#fff}
+:root.white{color-scheme:light;--bg:#fff;--card:#f1f1f1;--line:#d4d4d4;--txt:#000;--mut:#555;--acc:#000}
+:root.square *{border-radius:0!important}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:16px/1.45 ui-rounded,system-ui,sans-serif}
+body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.45}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px}header b{font-size:20px;flex:1}
+.ic{background:none;border:0;font-size:24px;padding:4px 8px}
+.chip{background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--acc);max-width:45vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{flex:1;overflow-y:auto;padding:8px 14px;display:flex;flex-direction:column;gap:12px}
+#home{margin-top:auto}#home h1{font-size:28px;margin:0 0 16px}
+.tiles{display:grid;grid-template-columns:1fr;gap:8px}
+.tiles button{background:none;border:0;text-align:left;padding:12px 2px}
+.m{white-space:pre-wrap;overflow-wrap:anywhere;max-width:92%}.m.me{align-self:flex-end;background:var(--card);padding:10px 14px;border-radius:14px 14px 3px 14px}
+form{display:flex;gap:8px;align-items:flex-end;margin:8px 12px 12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px}
+form textarea{flex:1;background:none;border:0;resize:none;outline:0;max-height:140px;padding:8px}
+#send{background:var(--acc);color:var(--on,#000);border:0;border-radius:10px;padding:9px 16px;font-weight:700}
+#shade{position:fixed;inset:0;background:#0009;z-index:2}
+nav{position:fixed;top:0;bottom:0;left:0;width:min(78vw,300px);background:var(--card);z-index:3;padding:calc(env(safe-area-inset-top) + 18px) 14px 18px;display:flex;flex-direction:column;gap:6px}
+nav button{background:none;border:0;text-align:left;padding:12px;border-radius:10px}nav button:hover{background:var(--line)}
+.panel{position:fixed;inset:0;background:var(--bg);z-index:4;overflow-y:auto;padding:env(safe-area-inset-top) 14px calc(env(safe-area-inset-bottom) + 30px)}
+.uo-card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}h3{margin:0 0 10px;font-size:15px}
+.uo-muted,.uo-msg,small{color:var(--mut);font-size:14px}small{display:block}.uo-msg{margin-top:8px;white-space:pre-wrap}
+.uo-row{display:flex;flex-wrap:wrap;gap:8px}.uo-model{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px;overflow-wrap:anywhere}
+.uo-btn{background:var(--line);border:0;border-radius:9px;padding:8px 12px;font-size:13px}.uo-btn.primary{background:var(--acc);color:var(--on,#000);font-weight:700}.uo-btn.danger{text-decoration:underline}
+.uo-pill{border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px}
+.uo-bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.uo-bar i{display:block;height:100%;width:0;background:var(--acc)}
+.uo-field{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px;margin:8px 0}
+.uo-fold-btn{width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 0;font-weight:700}
+.uo-fold-sub{display:block;font-weight:400;font-size:13px;color:var(--mut)}.uo-fold-body{padding-left:8px}
+.uo-switchrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0}
+#chats{flex:1;overflow-y:auto}.row{display:flex;align-items:center}.row button:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row.on{background:var(--line);border-radius:10px}nav .row button:last-child{color:var(--mut)}
+</style></head><body>
+<header><button class="ic" id="menu" aria-label="Menu">☰</button><b>ChatBBL</b><button class="chip" id="chip">Set up a model</button></header>
+<main id="log"><section id="home"><h1>What are we working on?</h1><div class="tiles">
+<button>Help me plan for college</button><button>Teach me something</button><button>Help me write or edit</button><button>Brainstorm ideas with me</button></div></section></main>
+<form id="f"><textarea id="in" rows="1" placeholder="Message ChatBBL" aria-label="Message ChatBBL"></textarea><button id="send">Send</button></form>
+<div id="shade" hidden></div>
+<nav id="side" hidden><b>ChatBBL</b><button id="open">Customize</button><button id="opendesign">Design Customize</button><button id="new">New chat</button><input class="uo-field" id="find" placeholder="Search chats" aria-label="Search chats"><div id="chats"></div></nav>
+<div id="design" class="panel" hidden><header><b>Design Customize</b><button class="ic" id="closedesign" aria-label="Close Design Customize">×</button></header>
+<article class="uo-card">
+<label class="uo-switchrow"><span>Color scheme</span><select class="uo-field" id="d-theme" style="width:auto"><option value="black">Black and white</option><option value="white">White and black</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="sunset">Sunset</option><option value="rose">Rose</option><option value="custom">My own colors</option></select></label>
+<label class="uo-switchrow"><span>Background color</span><input type="color" id="c0"></label>
+<label class="uo-switchrow"><span>Text color</span><input type="color" id="c1"></label>
+<label class="uo-switchrow"><span>Button color</span><input type="color" id="c2"></label>
+<label class="uo-switchrow"><span>Text size</span><select class="uo-field" id="d-size" style="width:auto"><option value="16">Normal</option><option value="18">Large</option><option value="20">Extra large</option></select></label>
+<label class="uo-switchrow"><span>Corners</span><select class="uo-field" id="d-corners" style="width:auto"><option value="round">Rounded</option><option value="square">Square</option></select></label>
+<label class="uo-switchrow"><span>Show quick-start prompts</span><input type="checkbox" id="d-tiles"></label>
+</article></div>
+<div id="settings" class="panel" hidden><header><b>Customize</b><span class="uo-pill" id="uo-local-pill">NOT LOADED</span><button class="ic" id="close" aria-label="Close Customize">×</button></header>
+<div class="uo-appbody"><div class="uo-grid">
+    <article class="uo-card full"><h3>OPTIONAL · RUNS ON THIS DEVICE</h3>
+     <div class="uo-muted">Download a small open-weight model once, then it runs in this device's memory using WebGPU: no account, no API key, no server, and no data leaves the device. After the download it works in airplane mode. It is completely optional: Load a model below, then go back and chat.<br><br>Phones do best with models under about 2 GB. 3B-and-larger models can make the browser close the tab on phones with 6 GB of RAM or less. Long answers warm the phone and drain the battery faster than cloud AI.</div></article>
+    <article class="uo-card full"><h3>ENGINE</h3>
+     <div class="uo-row"><span class="uo-pill" id="uo-local-gpu">WEBGPU: CHECKING</span><span class="uo-pill" id="uo-local-f16">FP16: —</span><span class="uo-pill" id="uo-local-model">MODEL: NONE</span><span class="uo-pill" id="uo-local-tps">SPEED: —</span></div>
+     <div class="uo-bar" style="margin-top:10px"><i id="uo-local-bar"></i></div>
+     <div class="uo-msg" id="uo-local-msg">No model loaded. Pick one below. The first download needs internet; keep the screen on and stay on Wi-Fi.</div>
+     <div class="uo-row" style="margin-top:8px"><button class="uo-btn" id="uo-local-unload">UNLOAD MODEL (FREE RAM)</button></div></article>
+    <article class="uo-card full"><h3>MODEL HUB</h3>
+     <div class="uo-muted">Expand <b>REGULAR MODELS</b> (Phone &amp; Computer) or <b>OBLITERATED ZERO RESTRICTION</b> (abliterated HF builds). Fold open/closed state is saved on this device. Sizes approximate.</div>
+     <div id="uo-local-models"></div>
+     <h3 style="margin-top:14px">DESKTOP MODELS (OLLAMA)</h3>
+     <div class="uo-muted">Computer running Ollama. Expand the section, <b>COPY COMMAND</b> / pull once, then <b>USE IN CHAT</b> to chat with it. Abliterated = little to no safety filtering — use responsibly. If hosted online, set OLLAMA_ORIGINS to this page’s address.</div>
+     <div id="uo-local-ollama"></div>
+     <label class="uo-muted" for="uo-local-custom">Custom WebLLM model ID (advanced)</label>
+     <input class="uo-field" id="uo-local-custom" placeholder="e.g. Qwen2.5-1.5B-Instruct-q4f16_1-MLC" autocomplete="off" spellcheck="false">
+     <button class="uo-btn" id="uo-local-custom-go">DOWNLOAD &amp; LOAD</button></article>
+    <article class="uo-card half"><h3>OPTIONS</h3>
+<label class="uo-switchrow"><span>Reload the last model when ChatBBL opens</span><input id="uo-local-auto" type="checkbox"></label>
+<label class="uo-switchrow"><span>Max reply length (tokens)</span><select id="uo-local-max" class="uo-field" style="width:auto;margin:0"><option>256</option><option>512</option><option>1024</option></select></label></article>
+<article class="uo-card half"><h3>TRY IT · BENCHMARK</h3>
+     <textarea class="uo-field" id="uo-local-prompt" rows="3" spellcheck="false">Explain what a stock split is in two sentences.</textarea>
+     <div class="uo-row"><button class="uo-btn primary" id="uo-local-run">RUN</button><button class="uo-btn" id="uo-local-bench">BENCHMARK</button><button class="uo-btn" id="uo-local-stop">STOP</button></div>
+     <div class="uo-msg" id="uo-local-out">Output appears here.</div></article>
+   </div></div>
+  
+</div>
+<script>
+const modelFleet=(()=>{try{return JSON.parse(localStorage.getItem('chatbbl_fleet'))||[]}catch(e){return[]}})();
+window.uoCopyCode=t=>navigator.clipboard&&navigator.clipboard.writeText(t);
+</script>
+<script id="ultra-local-ai-script">
+/* ULTRA LOCAL AI: optional on-device model host (WebGPU + WebLLM/MLC). Nothing loads until the user picks a model. */
+(()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const KEY='chatbbl_local_v1';
+ const LIBS=['https://esm.run/@mlc-ai/web-llm@0.2.84','https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.84/+esm'];
+ const MODELS=[
+  /* PHONE-FRIENDLY (WebGPU / small RAM) */
+  {base:'SmolLM2-360M-Instruct-q4f16_1-MLC',name:'SmolLM2 360M',size:'≈0.4 GB',note:'Tiny and fast. Simple chat, any recent phone.',tier:'phone'},
+  {base:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',name:'Qwen2.5 0.5B',size:'≈0.9 GB',note:'Small, multilingual.',tier:'phone'},
+  {base:'Llama-3.2-1B-Instruct-q4f16_1-MLC',name:'Llama 3.2 1B',size:'≈0.9 GB',note:'Best balance for most phones.',tier:'phone'},
+  {base:'Qwen3-0.6B-q4f16_1-MLC',name:'Qwen3 0.6B',size:'≈0.4 GB',note:'Newer small Qwen. Any recent phone.',tier:'phone'},
+  {base:'Qwen3-1.7B-q4f16_1-MLC',name:'Qwen3 1.7B',size:'≈1 GB',note:'Newer all-rounder.',tier:'phone'},
+  {base:'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',name:'Qwen2.5 1.5B',size:'≈1.6 GB',note:'Smarter; wants 6 GB+ RAM.',tier:'phone'},
+  {base:'Qwen3.5-2B-q4f16_1-MLC',name:'Qwen3.5 2B',size:'≈1.2 GB',note:'Qwen3.5 generation.',tier:'phone'},
+  {base:'gemma-2-2b-it-q4f16_1-MLC',name:'Gemma 2 2B',size:'≈1.9 GB',note:'Good writing; wants 8 GB RAM.',tier:'phone'},
+  /* COMPUTER / HIGH-RAM on-device */
+  {base:'Llama-3.2-3B-Instruct-q4f16_1-MLC',name:'Llama 3.2 3B',size:'≈2.3 GB',note:'Strongest here. High-RAM phones or PCs only.',tier:'computer'},
+  {base:'Phi-3.5-mini-instruct-q4f16_1-MLC',name:'Phi 3.5 mini (3.8B)',size:'≈2.5 GB',note:'Reasoning-focused. High-RAM devices only.',tier:'computer'},
+  {base:'Qwen3-4B-q4f16_1-MLC',name:'Qwen3 4B',size:'≈2.3 GB',note:'High-RAM devices only.',tier:'computer'},
+  {base:'Qwen3.5-4B-q4f16_1-MLC',name:'Qwen3.5 4B',size:'≈2.4 GB',note:'Qwen3.5 generation. High-RAM devices only.',tier:'computer'},
+  /* OBLITERATED ZERO RESTRICTION — HF community abliterated (refusals removed). "like" borrows base WebLLM engine. */
+  {base:'Llama-3.2-1B-Instruct-abliterated3-q4f16_1-MLC',repo:'kdjunkit2',like:'Llama-3.2-1B-Instruct-q4f16_1-MLC',name:'Llama 3.2 1B · ABLITERATED',size:'≈0.7 GB',note:'Zero-restriction community build. Refusals removed.',zero:true,tier:'phone'},
+  {base:'Llama-3.2-3B-Instruct-abliterated-q4f16_1-MLC',repo:'kdjunkit2',like:'Llama-3.2-3B-Instruct-q4f16_1-MLC',name:'Llama 3.2 3B · ABLITERATED',size:'≈1.8 GB',note:'Zero-restriction community build. Refusals removed.',zero:true,tier:'computer'},
+  {base:'Huihui-Qwen3.5-2B-abliterated-q4f16_1-MLC',repo:'RaiseRuntimeError',like:'Qwen3.5-2B-q4f16_1-MLC',name:'Qwen3.5 2B · ABLITERATED',size:'≈1.2 GB',note:'Zero-restriction. Huihui-style abliteration via HF.',zero:true,tier:'phone'},
+  {base:'Qwen3.5-4B-abliterated-q4f16_1-MLC',repo:'Akatukisatuki',like:'Qwen3.5-4B-q4f16_1-MLC',name:'Qwen3.5 4B · ABLITERATED',size:'≈2.4 GB',note:'Zero-restriction. High-RAM only.',zero:true,tier:'computer'},
+  {base:'Phi-3.5-mini-instruct-abliterated-q4f16_1-MLC',repo:'kdjunkit2',like:'Phi-3.5-mini-instruct-q4f16_1-MLC',name:'Phi 3.5 mini · ABLITERATED',size:'≈2.5 GB',note:'Zero-restriction community build. High-RAM only.',zero:true,tier:'computer'},
+  {base:'gemma-2-2b-it-abliterated-q4f16_1-MLC',repo:'kdjunkit2',like:'gemma-2-2b-it-q4f16_1-MLC',name:'Gemma 2 2B · ABLITERATED',size:'≈1.9 GB',note:'Zero-restriction community build. Wants 8 GB RAM.',zero:true,tier:'phone'},
+  {base:'Qwen2.5-1.5B-abliterated-q4f16_1-MLC',repo:'Akatukisatuki',like:'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',name:'Qwen2.5 1.5B · ABLITERATED',size:'≈1.6 GB',note:'Zero-restriction. Compact abliterated Qwen.',zero:true,tier:'phone'},
+  {base:'Qwen3-1.7B-abliterated-q4f16_1-MLC',repo:'RaiseRuntimeError',like:'Qwen3-1.7B-q4f16_1-MLC',name:'Qwen3 1.7B · ABLITERATED',size:'≈1 GB',note:'Zero-restriction. Small newer Qwen abliterated.',zero:true,tier:'phone'},
+  {base:'Qwen3-4B-abliterated-q4f16_1-MLC',repo:'RaiseRuntimeError',like:'Qwen3-4B-q4f16_1-MLC',name:'Qwen3 4B · ABLITERATED',size:'≈2.3 GB',note:'Zero-restriction. High-RAM devices only.',zero:true,tier:'computer'}
+ ];
+ /* bigger models run through Ollama on a computer */
+ const OLLAMA_MODELS=[
+  /* All desktop Ollama — OBLITERATED ZERO RESTRICTION from Hugging Face / huihui_ai */
+  {id:'huihui_ai/qwen3.5-abliterated:0.8b',name:'Qwen3.5 0.8B · ABLITERATED',size:'0.6 GB',note:'Tiny zero-restriction.',zero:true,tier:'computer'},
+  {id:'huihui_ai/qwen3.5-abliterated:2B',name:'Qwen3.5 2B · ABLITERATED',size:'1.6 GB',note:'Compact zero-restriction.',zero:true,tier:'computer'},
+  {id:'huihui_ai/qwen3.5-abliterated:4B',name:'Qwen3.5 4B · ABLITERATED',size:'3.3 GB',note:'About 8 GB RAM. Zero-restriction.',zero:true,tier:'computer'},
+  {id:'huihui_ai/qwen3.5-abliterated:9b',name:'Qwen3.5 9B · ABLITERATED',size:'6.6 GB',note:'About 16 GB RAM. Popular small abliterated.',zero:true,tier:'computer'},
+  {id:'huihui_ai/qwen3.5-abliterated:27b',name:'Qwen3.5 27B · ABLITERATED',size:'16 GB',note:'24 GB GPU or 32 GB Mac.',zero:true,tier:'computer'},
+  {id:'huihui_ai/gemma-4-abliterated:e2b',name:'Gemma 4 E2B · ABLITERATED',size:'≈4 GB',note:'Smallest Gemma 4 abliterated.',zero:true,tier:'computer'},
+  {id:'huihui_ai/gemma-4-abliterated:e4b',name:'Gemma 4 E4B · ABLITERATED',size:'≈6 GB',note:'Efficient Gemma 4 zero-restriction.',zero:true,tier:'computer'},
+  {id:'huihui_ai/gemma-4-abliterated:12b',name:'Gemma 4 12B · ABLITERATED',size:'7.6 GB',note:'About 16 GB RAM.',zero:true,tier:'computer'},
+  {id:'huihui_ai/gemma-4-abliterated:26b',name:'Gemma 4 26B-A4B · ABLITERATED',size:'18 GB',note:'MoE ~4B active. 24 GB class.',zero:true,tier:'computer'},
+  {id:'huihui_ai/gemma-4-abliterated:31b',name:'Gemma 4 31B · ABLITERATED',size:'≈19 GB',note:'Dense 31B. 24–48 GB.',zero:true,tier:'computer'},
+  {id:'huihui_ai/Qwen3.8-abliterated:27b',name:'Qwen3.8 27B · ABLITERATED',size:'18 GB',note:'Top downloaded. 24 GB GPU / 32 GB Mac.',zero:true,tier:'computer'},
+  {id:'huihui_ai/Qwen3.6-abliterated:27b',name:'Qwen3.6 27B · ABLITERATED',size:'≈17 GB',note:'Prior-gen dense abliterated.',zero:true,tier:'computer'},
+  {id:'huihui_ai/Qwen3.6-abliterated:35b',name:'Qwen3.6 35B-A3B · ABLITERATED',size:'≈22 GB',note:'MoE ~3B active.',zero:true,tier:'computer'},
+  {id:'huihui_ai/Qwen4-abliterated',name:'Qwen4 35B-A3B · ABLITERATED',size:'36 GB',note:'Newest flagship. 48 GB+.',zero:true,tier:'computer'},
+  {id:'huihui_ai/qwen3-vl-abliterated:8b',name:'Qwen3-VL 8B · ABLITERATED',size:'≈5 GB',note:'Vision + zero-restriction text.',zero:true,tier:'computer'},
+  {id:'huihui_ai/Llama-3.3-70B-Instruct-abliterated',name:'Llama 3.3 70B · ABLITERATED',size:'≈42 GB',note:'Large Llama. 64 GB+ system.',zero:true,tier:'computer'},
+  {id:'huihui_ai/glm-4.7-flash-abliterated',name:'GLM-4.7 Flash · ABLITERATED',size:'varies',note:'Coding/agent abliterated.',zero:true,tier:'computer'},
+  {id:'huihui_ai/qwen3-coder-next-abliterated',name:'Qwen3 Coder Next · ABLITERATED',size:'varies',note:'Coding-focused zero-restriction.',zero:true,tier:'computer'},
+  {id:'huihui_ai/gpt-oss-abliterated:20b',name:'gpt-oss 20B · ABLITERATED',size:'varies',note:'Open-weight reasoning/agent.',zero:true,tier:'computer'},
+  {id:'huihui_ai/lfm2.5-abliterated:1.2b',name:'LFM2.5 1.2B · ABLITERATED',size:'≈1 GB',note:'On-device hybrid zero-restriction.',zero:true,tier:'computer'}
+ ];
+ const appCfg=wl=>{const pre=wl.prebuiltAppConfig||{},list=(pre.model_list||[]).slice();
+  MODELS.filter(m=>m.repo).forEach(m=>{const like=list.find(x=>x.model_id===m.like);if(like)list.push({...like,model_id:m.base,model:'https://huggingface.co/'+m.repo+'/'+m.base});});
+  return {...pre,model_list:list};};
+ const hubPick=()=>(typeof modelFleet!=='undefined'?modelFleet.find(m=>m&&m.hub):null);
+ function setHub(id){
+  for(let i=modelFleet.length-1;i>=0;i--)if(modelFleet[i].hub)modelFleet.splice(i,1);
+  if(id)modelFleet.push({name:'ChatBBL',kind:'ollama',base:'http://localhost:11434',key:'',model:id,tags:'offline',hub:true});
+  try{localStorage.setItem('chatbbl_fleet',JSON.stringify(modelFleet));}catch(e){}
+  if(typeof renderModelFleet==='function')renderModelFleet();
+ }
+ const cfg={use:false,fallback:false,auto:false,seen:0,max:512,temp:0.6,last:'',have:{}};
+ try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o==='object')Object.assign(cfg,o);}catch(e){}
+ if(!cfg.have||typeof cfg.have!=='object')cfg.have={};
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(e){}};
+ const S={lib:null,engine:null,id:'',base:'',state:'idle',prog:0,msg:'',busy:false,tps:0,gpu:null,ctl:null};
+ let q=Promise.resolve();
+ const enqueue=fn=>{const p=q.then(fn);q=p.catch(()=>{});return p;};
+ const flat=c=>typeof c==='string'?c:(Array.isArray(c)?c.filter(x=>x&&x.type==='text').map(x=>x.text).join('\n'):String(c||''));
+ const ready=()=>!!S.engine&&S.state==='ready';
+
+ async function gpuInfo(){
+  if(S.gpu)return S.gpu;
+  let r={ok:false,f16:false};
+  try{if(navigator.gpu){const a=await navigator.gpu.requestAdapter();if(a)r={ok:true,f16:!!(a.features&&a.features.has('shader-f16'))};}}catch(e){}
+  S.gpu=r;return r;
+ }
+ async function lib(){
+  if(S.lib)return S.lib;
+  let err;
+  for(const u of LIBS){try{S.lib=await import(u);return S.lib;}catch(e){err=e;}}
+  throw new Error('Could not load the on-device engine library. It needs internet the first time. ('+(err&&err.message||err)+')');
+ }
+ function setState(state,msg,prog){S.state=state;if(msg!=null)S.msg=msg;if(typeof prog==='number')S.prog=prog;else if(state!=='loading')S.prog=state==='ready'?1:0;paint();}
+
+ async function unload(){
+  try{if(S.engine&&S.engine.unload)await S.engine.unload();}catch(e){}
+  S.engine=null;S.id='';S.base='';S.tps=0;setState('idle','Model unloaded. Memory freed.',0);
+ }
+ async function load(base){
+  if(S.busy)return;
+  base=String(base||'').trim();if(!base)return;
+  S.busy=true;paint();
+  try{
+   const g=await gpuInfo();
+   if(!g.ok)throw new Error('This browser has no WebGPU, so on-device AI cannot run here. Try a recent Chrome or Edge (Android 12+/desktop) or use Ollama / an online provider instead.');
+   if(!g.f16&&MODELS.some(m=>m.base===base&&m.repo))throw new Error('This abliterated build needs FP16 GPU support, which this device lacks.');
+   const id=g.f16?base:base.replace('q4f16_1','q4f32_1');
+   setState('loading','Loading engine…',0);
+   const wl=await lib();
+   const appConfig=appCfg(wl),list=appConfig.model_list;
+   if(list.length&&!list.some(m=>m.model_id===id))throw new Error('This engine version does not list the model "'+id+'". Pick another model.');
+   /* fail early with a readable message if a community repo is gone or private */
+   const rm=MODELS.find(m=>m.base===base&&m.repo);
+   if(rm&&!cfg.have[base]){
+    let st=0;
+    try{st=(await fetch('https://huggingface.co/'+rm.repo+'/'+rm.base+'/resolve/main/mlc-chat-config.json')).status;}catch(e){}
+    if(st===401||st===403||st===404)throw new Error(rm.name+' is not available on Hugging Face ('+rm.repo+'/'+rm.base+', error '+st+'). Pick another model.');
+   }
+   if(S.engine){try{await S.engine.unload();}catch(e){}S.engine=null;}
+   S.engine=await wl.CreateMLCEngine(id,{appConfig,initProgressCallback:p=>setState('loading',(p&&p.text)||'Loading…',(p&&typeof p.progress==='number')?p.progress:S.prog)});
+   S.id=id;S.base=base;cfg.last=base;cfg.have[base]=1;if(hubPick())setHub('');
+   cfg.use=true;if(!cfg.seen){cfg.seen=1;cfg.fallback=true;cfg.auto=true;}
+   save();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+   setState('ready','Ready · '+id+'. Runs on this device.',1);
+  }catch(e){
+   S.engine=null;S.id='';S.base='';
+   setState('error',String(e&&e.message||e),0);
+  }finally{S.busy=false;paint();}
+ }
+ async function removeModel(base){
+  if(S.busy)return;
+  if(!confirm('Delete the downloaded files for this model from this device?'))return;
+  S.busy=true;paint();
+  try{
+   if(S.base===base)await unload();
+   const wl=await lib();
+   for(const id of [base,base.replace('q4f16_1','q4f32_1')]){try{await wl.deleteModelAllInfoInCache(id,appCfg(wl));}catch(e){}}
+   delete cfg.have[base];if(cfg.last===base)cfg.last='';save();
+   setState('idle','Deleted '+base+' from this device.',0);
+  }catch(e){setState('error','Could not delete: '+String(e&&e.message||e),0);}
+  finally{S.busy=false;paint();}
+ }
+
+ /* small models have small context windows: keep the system prompt short and the newest turns */
+ function fit(messages){
+  const m=(messages||[]).map(x=>({role:x.role,content:flat(x.content)})).filter(x=>x.role==='system'||x.content.trim());
+  let sys=m.find(x=>x.role==='system');
+  const rest=m.filter(x=>x.role!=='system');
+  const SYS_MAX=2500,BUDGET=9000;
+  if(sys&&sys.content.length>SYS_MAX)sys={role:'system',content:sys.content.slice(0,SYS_MAX)};
+  const sl=sys?sys.content.length:0;let used=sl;const keep=[];
+  for(let i=rest.length-1;i>=0;i--){const len=rest[i].content.length;if(keep.length&&used+len>BUDGET)break;used+=len;keep.unshift(rest[i]);}
+  if(keep.length===1&&used>BUDGET)keep[0].content=keep[0].content.slice(-(BUDGET-sl));
+  while(keep.length&&keep[0].role!=='user')keep.shift();
+  return sys?[sys,...keep]:keep;
+ }
+ async function stream(messages,o={}){
+  if(!ready())throw new Error('The on-device model is not loaded. Open Customize and load one.');
+  if(o.signal&&o.signal.aborted){const e=new Error('Aborted');e.name='AbortError';throw e;}
+  const t0=performance.now();let full='',n=0;
+  const it=await S.engine.chat.completions.create({messages:fit(messages),stream:true,max_tokens:o.max||cfg.max||512,temperature:(o.temp!=null?o.temp:cfg.temp),...(/Qwen3/.test(S.id)?{extra_body:{enable_thinking:false}}:{})});
+  let raw='';
+  for await(const ch of it){
+   if(o.signal&&o.signal.aborted){try{S.engine.interruptGenerate();}catch(e){}break;}
+   const d=ch&&ch.choices&&ch.choices[0]&&ch.choices[0].delta&&ch.choices[0].delta.content;
+   if(d){raw+=d;n++;full=raw.replace(/<think>[\s\S]*?(<\/think>\s*|$)/g,'');if(o.onToken)o.onToken(d,full);}
+  }
+  const sec=Math.max(.001,(performance.now()-t0)/1000);S.tps=n/sec;paint();
+  return {text:full,tokens:n,tps:S.tps};
+ }
+ const api={
+  cfg,ready,
+  label:()=>'ON-DEVICE · '+(S.id||'model').replace(/-MLC$/,''),
+  hasImage:h=>Array.isArray(h)&&h.some(m=>m&&Array.isArray(m.content)&&m.content.some(c=>c&&c.type==='image')),
+  hasModel:()=>!!cfg.last&&!!cfg.have[cfg.last],
+  activeFor:(h,mode)=>ready()&&mode==='local'&&!api.hasImage(h),
+  fallbackOK:()=>ready()&&!!cfg.fallback,
+  loading:()=>S.state==='loading'||S.busy,
+  wantsLocal:()=>!ready()&&!!cfg.last&&!!cfg.have[cfg.last]&&(cfg.use||cfg.fallback||cfg.auto)&&!S.busy&&S.state!=='error'||(S.busy&&S.state==='loading'&&(cfg.use||cfg.fallback)),
+  whenReady:async()=>{if(ready())return true;if(!S.busy&&cfg.last&&cfg.have[cfg.last])load(cfg.last);for(let i=0;i<600&&(S.busy||S.state==='loading');i++)await new Promise(r=>setTimeout(r,200));return ready();},
+  stream:(m,o)=>enqueue(()=>stream(m,o)),
+  async shot(o){
+   const msgs=[{role:'system',content:String(o.system||'')},...(o.messages||[]).map(m=>({role:m.role,content:flat(m.content)}))];
+   const r=await api.stream(msgs,{max:o.max,temp:o.temp,signal:o.signal});
+   if(!String(r.text).trim())throw new Error('empty reply');
+   return r.text;
+  }
+ };
+ /* tutorial: outline a few models that suit this device. deviceMemory is missing on iPhone, so unknown counts as modest. */
+ api.highlightPicks=on=>{
+  S.picks=!on?null:((navigator.deviceMemory||0)>=8
+   ?{'Qwen3-0.6B-q4f16_1-MLC':'FASTEST','Llama-3.2-1B-Instruct-q4f16_1-MLC':'BALANCED','Qwen3-1.7B-q4f16_1-MLC':'SMARTEST'}
+   :{'SmolLM2-360M-Instruct-q4f16_1-MLC':'SMALLEST','Qwen3-0.6B-q4f16_1-MLC':'GOOD FIRST PICK','Llama-3.2-1B-Instruct-q4f16_1-MLC':'IF YOU HAVE ROOM'});
+  paint();
+  const el=on&&document.querySelector('#uo-local-models .uo-pick');if(el)el.scrollIntoView({block:'start'});
+ };
+ window.ULTRA_LOCAL=api;
+
+ /* ---------- UI ---------- */
+ function paint(){
+  const set=(id,t)=>{const e=$(id);if(e)e.textContent=t;};
+  const g=S.gpu;
+  set('uo-local-gpu','WEBGPU: '+(g?(g.ok?'YES':'NO'):'CHECKING'));
+  set('uo-local-f16','FP16: '+(g?(g.ok?(g.f16?'YES':'NO (compat build)'):'—'):'—'));
+  set('uo-local-model','MODEL: '+(S.id?S.id.replace(/-MLC$/,''):'NONE'));
+  set('uo-local-tps','SPEED: '+(S.tps?('≈'+S.tps.toFixed(1)+' tok/s'):'—'));
+  const pct=Math.round((S.prog||0)*100);
+  const pill=S.state==='loading'?('LOADING '+pct+'%'):S.state==='ready'?'READY':S.state==='error'?'ERROR':'NOT LOADED';
+  set('uo-local-pill',pill);
+  set('uo-local-msg',S.msg||'No model loaded. Pick one below.');
+  const bar=$('uo-local-bar');if(bar)bar.style.width=(S.state==='loading'?pct:(S.state==='ready'?100:0))+'%';
+  const un=$('uo-local-unload');if(un)un.disabled=!S.engine||S.busy;
+  const host=$('uo-local-models');if(!host)return;
+  host.replaceChildren();
+  const foldKey='ultra_local_folds_v1';
+  let folds={reg:true,regPhone:true,regComp:false,zero:false,zeroPhone:true,zeroComp:true,ollama:true};
+  try{const o=JSON.parse(localStorage.getItem(foldKey)||'null');if(o&&typeof o==='object')Object.assign(folds,o);}catch(e){}
+  const saveFolds=()=>{try{localStorage.setItem(foldKey,JSON.stringify(folds));}catch(e){}};
+  const mkFold=(parent,key,title,sub,openDefault)=>{
+   const box=document.createElement('div');box.className='uo-fold';
+   const btn=document.createElement('button');btn.type='button';btn.className='uo-fold-btn';
+   const open=folds[key]!=null?!!folds[key]:!!openDefault;
+   btn.innerHTML='<span class="uo-fold-chev">'+(open?'▼':'▶')+'</span> <span class="uo-fold-title">'+title+'</span>';
+   if(sub){const s=document.createElement('span');s.className='uo-fold-sub';s.textContent=sub;btn.appendChild(s);}
+   const body=document.createElement('div');body.className='uo-fold-body';body.hidden=!open;
+   btn.addEventListener('click',()=>{folds[key]=body.hidden;body.hidden=!body.hidden;btn.querySelector('.uo-fold-chev').textContent=body.hidden?'▶':'▼';saveFolds();});
+   box.append(btn,body);parent.append(box);return body;
+  };
+  const renderWeb=(parent,m)=>{
+   const row=document.createElement('div');row.className='uo-model'+(m.zero?' uo-zero':'');
+   const info=document.createElement('div');
+   const b=document.createElement('b');b.textContent=m.name+' · '+m.size;
+   const tag=S.picks&&S.picks[m.base];if(tag){row.classList.add('uo-pick');b.textContent='★ '+tag+': '+b.textContent;}
+   const sm=document.createElement('small');sm.textContent=m.note+(cfg.have[m.base]?' · downloaded':'');
+   info.append(b,sm);
+   const act=document.createElement('div');act.className='uo-row';
+   const loaded=ready()&&S.base===m.base;
+   const go=document.createElement('button');go.className='uo-btn'+(loaded?'':' primary');
+   go.textContent=loaded?'LOADED ✓':(cfg.have[m.base]?'LOAD':'DOWNLOAD & LOAD');go.disabled=loaded||S.busy;
+   go.addEventListener('click',()=>load(m.base));act.append(go);
+   if(cfg.have[m.base]){const del=document.createElement('button');del.className='uo-btn danger';del.textContent='DELETE';del.disabled=S.busy;del.addEventListener('click',()=>removeModel(m.base));act.append(del);}
+   row.append(info,act);parent.append(row);
+  };
+  const std=MODELS.filter(m=>!m.zero), zero=MODELS.filter(m=>m.zero);
+  const regBody=mkFold(host,'reg','REGULAR MODELS','Standard open-weight models. Nested: Phone & Computer.',true);
+  const phoneBody=mkFold(regBody,'regPhone','PHONE MODELS','Under ~2 GB — best for phones and low RAM.',true);
+  std.filter(m=>m.tier!=='computer').forEach(m=>renderWeb(phoneBody,m));
+  const compBody=mkFold(regBody,'regComp','COMPUTER MODELS','Larger on-device builds — high-RAM phones or PCs.',false);
+  std.filter(m=>m.tier==='computer').forEach(m=>renderWeb(compBody,m));
+  if(zero.length){
+   const zBody=mkFold(host,'zero','OBLITERATED ZERO RESTRICTION','Hugging Face abliterated builds — refusals removed, little to no filtering. Use responsibly.',false);
+   const zPhone=mkFold(zBody,'zeroPhone','PHONE MODELS','Smaller abliterated builds for phones.',true);
+   zero.filter(m=>m.tier!=='computer').forEach(m=>renderWeb(zPhone,m));
+   const zComp=mkFold(zBody,'zeroComp','COMPUTER MODELS','Larger abliterated on-device builds.',true);
+   zero.filter(m=>m.tier==='computer').forEach(m=>renderWeb(zComp,m));
+  }
+  const oh=$('uo-local-ollama');
+  if(oh){oh.replaceChildren();const cur=hubPick();
+   const renderOl=(parent,m)=>{
+    const row=document.createElement('div');row.className='uo-model'+(m.zero?' uo-zero':'');
+    const info=document.createElement('div');
+    const b=document.createElement('b');b.textContent=m.name+' · '+m.size;
+    const sm=document.createElement('small');sm.textContent=m.note+' · ollama pull '+m.id;
+    info.append(b,sm);
+    const act=document.createElement('div');act.className='uo-row';
+    const cp=document.createElement('button');cp.className='uo-btn';cp.textContent='COPY COMMAND';
+    cp.addEventListener('click',()=>window.uoCopyCode&&window.uoCopyCode('ollama pull '+m.id));
+    const on=cur&&cur.model===m.id;
+    const use=document.createElement('button');use.className='uo-btn'+(on?'':' primary');use.textContent=on?'IN USE ✓ (TAP TO STOP)':'USE IN CHAT';
+    use.addEventListener('click',()=>{setHub(on?'':m.id);paint();});
+    act.append(cp,use);row.append(info,act);parent.append(row);
+   };
+   const oBody=mkFold(oh,'ollama','OBLITERATED ZERO RESTRICTION (OLLAMA)','Desktop via Ollama. Refusals removed. Pull once, then tap USE IN CHAT.',true);
+   OLLAMA_MODELS.forEach(m=>renderOl(oBody,m));
+  }
+  const set2=(id,v)=>{const e=$(id);if(e&&e.type==='checkbox')e.checked=!!v;else if(e)e.value=v;};
+  set2('uo-local-use',cfg.use);set2('uo-local-fb',cfg.fallback);set2('uo-local-auto',cfg.auto);set2('uo-local-max',String(cfg.max));
+ }
+ const out=t=>{const e=$('uo-local-out');if(e)e.textContent=t;};
+ async function run(prompt,bench){
+  if(!ready()){out('Load a model first (MODEL HUB above).');return;}
+  S.ctl=new AbortController();out('…');
+  try{
+   const r=await api.stream([{role:'system',content:'You are a concise, helpful assistant.'},{role:'user',content:prompt}],{max:bench?128:cfg.max,signal:S.ctl.signal,onToken:(d,full)=>out(full)});
+   if(bench)out((r.text||'')+'\n\nBenchmark: ≈'+r.tps.toFixed(1)+' tokens/second ('+r.tokens+' tokens).');
+  }catch(e){out('Error: '+String(e&&e.message||e));}
+  S.ctl=null;
+ }
+ function bind(){
+  const on=(id,ev,fn)=>{const e=$(id);if(e)e.addEventListener(ev,fn);};
+  on('uo-local-unload','click',unload);
+  on('uo-local-custom-go','click',()=>{const v=$('uo-local-custom').value.trim();if(v)load(v);});
+  on('uo-local-run','click',()=>run($('uo-local-prompt').value.trim()||'Say hello.',false));
+  on('uo-local-bench','click',()=>run('Write a 100-word paragraph about why the sky is blue.',true));
+  on('uo-local-stop','click',()=>{if(S.ctl)S.ctl.abort();});
+  on('uo-local-use','change',e=>{cfg.use=e.target.checked;save();});
+  on('uo-local-fb','change',e=>{cfg.fallback=e.target.checked;save();});
+  on('uo-local-auto','change',e=>{cfg.auto=e.target.checked;save();});
+  on('uo-local-max','change',e=>{cfg.max=Number(e.target.value)||512;save();});
+ }
+ bind();paint();
+ window.addEventListener('load',()=>{setTimeout(async()=>{if((cfg.auto)&&cfg.last&&cfg.have[cfg.last]&&!S.engine&&!S.busy){await gpuInfo();if(S.gpu&&S.gpu.ok)load(cfg.last);}},1500);});
+ window.addEventListener('uo-app-open',async e=>{
+  if(!e.detail||e.detail!=='local')return;
+  paint();await gpuInfo();paint();
+  if(cfg.auto&&cfg.last&&!S.engine&&!S.busy)load(cfg.last);
+ });
+})();
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),L=window.ULTRA_LOCAL,log=$('log'),input=$('in');
+let ctl=null,cur=null,chats=[];
+try{chats=JSON.parse(localStorage.getItem('chatbbl_chats'))||[]}catch(e){}
+const store=()=>{try{localStorage.setItem('chatbbl_chats',JSON.stringify(chats))}catch(e){}};
+const hub=()=>modelFleet.find(m=>m.hub);
+const chip=()=>{const h=hub(),s=$('uo-local-pill').textContent;$('chip').textContent=h?h.model.split('/').pop():s==='READY'?L.label().replace('ON-DEVICE · ',''):s.startsWith('LOADING')?s:'Set up a model';};
+new MutationObserver(chip).observe($('uo-local-pill'),{childList:true,subtree:true,characterData:true});
+$('uo-local-models').parentNode.addEventListener('click',()=>setTimeout(chip));
+const drawer=o=>{$('side').hidden=$('shade').hidden=!o;};
+const settings=o=>{drawer(false);$('settings').hidden=!o;if(o)dispatchEvent(new CustomEvent('uo-app-open',{detail:'local'}));chip();};
+$('menu').onclick=()=>drawer(true);$('shade').onclick=()=>drawer(false);
+$('open').onclick=$('chip').onclick=()=>settings(true);$('close').onclick=()=>settings(false);
+function list(){
+ const q=$('find').value.toLowerCase(),box=$('chats');box.replaceChildren();
+ chats.filter(c=>c.title.toLowerCase().includes(q)).forEach(c=>{
+  const row=document.createElement('div');row.className='row'+(c===cur?' on':'');
+  const go=document.createElement('button');go.textContent=c.title;go.onclick=()=>show_chat(c);
+  const del=document.createElement('button');del.textContent='×';del.setAttribute('aria-label','Delete '+c.title);
+  del.onclick=()=>{if(!confirm('Delete this chat?'))return;chats=chats.filter(x=>x!==c);store();if(c===cur)show_chat(null);else list();drawer(true);};
+  row.append(go,del);box.append(row);
+ });
+}
+function show_chat(c){
+ if(ctl)ctl.abort();cur=c;
+ log.querySelectorAll('.m').forEach(e=>e.remove());$('home').hidden=!!c;
+ if(c)c.msgs.forEach(m=>add(m.content,m.role==='user'));
+ list();drawer(false);
+}
+$('new').onclick=()=>show_chat(null);$('find').oninput=list;
+const add=(t,me)=>{const d=document.createElement('div');d.className='m'+(me?' me':'');d.textContent=t;log.append(d);log.scrollTop=log.scrollHeight;return d;};
+async function ollama(h,msgs,signal,show){
+ const r=await fetch(h.base+'/api/chat',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({model:h.model,messages:msgs,stream:true})});
+ if(!r.ok)throw new Error('Ollama error '+r.status+'. Is the model pulled?');
+ const rd=r.body.getReader(),dec=new TextDecoder();let buf='',raw='';
+ for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();
+  for(const l of lines)if(l.trim()){raw+=JSON.parse(l).message?.content||'';show(raw.replace(/<think>[\s\S]*?(<\/think>\s*|$)/g,''));}}
+}
+async function send(text){
+ if(ctl||!text.trim())return;
+ if(!hub()&&!L.ready()&&!L.wantsLocal()&&!L.loading()){settings(true);return;}
+ if(!cur){cur={id:Date.now(),title:text.trim().slice(0,40),msgs:[]};}
+ const chat=cur,history=chat.msgs;chats=[chat,...chats.filter(c=>c!==chat)];
+ $('home').hidden=true;add(text,true);history.push({role:'user',content:text});input.value='';store();list();
+ const out=add('…');let full='';const mine=ctl=new AbortController();$('send').textContent='Stop';
+ const show=t=>{full=t;out.textContent=t;log.scrollTop=log.scrollHeight;};
+ const msgs=[{role:'system',content:'You are ChatBBL, a helpful assistant.'},...history];
+ try{
+  if(hub())await ollama(hub(),msgs,mine.signal,show);
+  else{if(!await L.whenReady())throw new Error('The model did not load. Check Customize.');await L.stream(msgs,{signal:mine.signal,onToken:(d,t)=>show(t)});}
+ }catch(e){if(e.name!=='AbortError')out.textContent=(full?full+'\n\n':'')+e.message;}
+ if(full)history.push({role:'assistant',content:full});else{history.pop();if(mine.signal.aborted)out.textContent='Stopped.';}
+ if(!history.length){chats=chats.filter(c=>c!==chat);if(cur===chat)cur=null;}
+ store();list();ctl=null;$('send').textContent='Send';
+}
+$('f').onsubmit=e=>{e.preventDefault();if(ctl)ctl.abort();else send(input.value);};
+document.querySelectorAll('.tiles button').forEach(b=>b.onclick=()=>send(b.textContent));
+chip();list();
+})();
+</script><script>
+(()=>{
+const $=id=>document.getElementById(id),d={theme:'black',size:'16',corners:'round',tiles:true};
+try{Object.assign(d,JSON.parse(localStorage.getItem('chatbbl_design')))}catch(e){}
+const P={black:['#000000','#ffffff','#ffffff'],white:['#ffffff','#000000','#000000'],ocean:['#07182b','#eaf4ff','#4db8ff'],forest:['#0f1d15','#eef7ee','#8fd18a'],sunset:['#2a1215','#fff1e8','#ff9a62'],rose:['#fdf0f3','#3a1220','#c2335f']};
+const light=c=>{const n=parseInt(c.slice(1),16);return .299*(n>>16)+.587*(n>>8&255)+.114*(n&255)>140;};
+const colors=()=>(d.theme==='custom'&&d.custom)||P[d.theme]||P.black;
+const paintColors=()=>{
+ const [bg,txt,acc]=colors(),s=document.documentElement.style,mix=n=>`color-mix(in srgb,${txt} ${n}%,${bg})`;
+ for(const [k,v] of Object.entries({bg,txt,acc,card:mix(8),line:mix(22),mut:mix(65),on:light(acc)?'#000000':'#ffffff'}))s.setProperty('--'+k,v);
+ s.colorScheme=light(bg)?'light':'dark';
+ colors().forEach((c,i)=>$('c'+i).value=c);
+};
+const apply=()=>{
+ paintColors();
+ document.documentElement.classList.toggle('square',d.corners==='square');
+ document.body.style.fontSize=d.size+'px';
+ document.querySelector('.tiles').hidden=!d.tiles;
+};
+for(const k of ['theme','size','corners','tiles']){
+ const e=$('d-'+k),f=e.type==='checkbox'?'checked':'value';e[f]=d[k];
+ e.onchange=()=>{d[k]=e[f];apply();try{localStorage.setItem('chatbbl_design',JSON.stringify(d))}catch(x){}};
+}
+$('opendesign').onclick=()=>{$('side').hidden=$('shade').hidden=true;$('design').hidden=false;};
+$('closedesign').onclick=()=>$('design').hidden=true;
+[0,1,2].forEach(i=>$('c'+i).oninput=e=>{
+ d.custom=[...colors()];d.custom[i]=e.target.value;d.theme='custom';$('d-theme').value='custom';apply();
+ try{localStorage.setItem('chatbbl_design',JSON.stringify(d))}catch(x){}
+});
+apply();
+})();
+</script></body></html>
